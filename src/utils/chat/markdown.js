@@ -43,8 +43,13 @@ const markdown = markdownIt({
     );
   },
 })
-  // Enable <ol> and <ul> items to not assume an HTML structure so we can keep numbering from responses.
-  .disable("list");
+  // Disabling rules keeps streaming output stable:
+  //  - "list"     : assistants like to bullet things; we render numbering as plain text.
+  //  - "lheading" : setext headings ('Title\n---') flip the previous paragraph into
+  //                 an <h2> the instant a single '-' arrives, then revert when more
+  //                 chunk content lands. That round-trip is the dominant cause of
+  //                 the visible "size jump" during streaming.
+  .disable(["list", "lheading"]);
 
 // Custom renderer rule to make links open in new tab
 markdown.renderer.rules.link_open = (tokens, idx) => {
@@ -53,6 +58,17 @@ markdown.renderer.rules.link_open = (tokens, idx) => {
   return `<a href="${href[1]}" target="_blank" rel="noopener noreferrer">`;
 };
 
+// Tiny last-input cache. React can re-render the streaming reply for
+// reasons unrelated to the streamed text (sibling state, scroll), and
+// each one currently re-parses the entire markdown string. A size-1
+// cache catches that without retaining old strings or adding eviction
+// complexity — distinct streaming chunks always differ, so the cache
+// invalidates naturally on every real token.
+let _lastInput = null;
+let _lastOutput = null;
 export default function renderMarkdown(text = "") {
-  return markdown.render(text);
+  if (text === _lastInput) return _lastOutput;
+  _lastInput = text;
+  _lastOutput = markdown.render(text);
+  return _lastOutput;
 }

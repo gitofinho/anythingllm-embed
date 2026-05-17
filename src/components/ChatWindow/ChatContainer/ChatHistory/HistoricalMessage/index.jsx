@@ -4,8 +4,9 @@ import renderMarkdown from "@/utils/chat/markdown";
 import DOMPurify from "@/utils/chat/purify";
 import { embedderSettings } from "@/main";
 import { v4 } from "uuid";
-import AnythingLLMIcon from "@/assets/anything-llm-icon.svg";
+import BrandIcon from "@/assets/brand-icon.svg";
 import { formatDate } from "@/utils/date";
+import Citations from "../Citations";
 
 const ThoughtBubble = ({ thought }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -51,7 +52,7 @@ const HistoricalMessage = forwardRef(
     const textSize = !!embedderSettings.settings.textSize
       ? `allm-text-[${embedderSettings.settings.textSize}px]`
       : "allm-text-sm";
-    if (error) console.error(`ANYTHING_LLM_CHAT_WIDGET_ERROR: ${error}`);
+    if (error) console.error(`CHAT_WIDGET_ERROR: ${error}`);
 
     // Extract content between think tags if they exist
     const thinkMatches = message?.match(/<think>([\s\S]*?)<\/think>/g) || [];
@@ -69,7 +70,7 @@ const HistoricalMessage = forwardRef(
         {role === "assistant" && (
           <div className="allm-text-[10px] allm-text-gray-400 allm-ml-[54px] allm-mr-6 allm-mb-2 allm-text-left allm-font-sans">
             {embedderSettings.settings.assistantName ||
-              "Anything LLM Chat Assistant"}
+              "Chat Assistant"}
           </div>
         )}
         <div
@@ -81,8 +82,8 @@ const HistoricalMessage = forwardRef(
         >
           {role === "assistant" && (
             <img
-              src={embedderSettings.settings.assistantIcon || AnythingLLMIcon}
-              alt="Anything LLM Icon"
+              src={embedderSettings.settings.assistantIcon || BrandIcon}
+              alt="Assistant"
               className="allm-w-9 allm-h-9 allm-flex-shrink-0 allm-ml-2"
               id="anything-llm-icon"
             />
@@ -120,7 +121,7 @@ const HistoricalMessage = forwardRef(
                     <ThoughtBubble thought={thoughts.join("\n\n")} />
                   )}
                   <span
-                    className={`allm-whitespace-pre-line allm-flex allm-flex-col allm-gap-y-1 ${textSize} allm-leading-[20px]`}
+                    className={`${role === "assistant" ? "allm-reply " : ""}allm-whitespace-pre-line allm-flex allm-flex-col allm-gap-y-1 ${textSize} allm-leading-[20px]`}
                     dangerouslySetInnerHTML={{
                       __html: DOMPurify.sanitize(
                         renderMarkdown(responseContent || message)
@@ -132,6 +133,7 @@ const HistoricalMessage = forwardRef(
             </div>
           </div>
         </div>
+        {role === "assistant" && <Citations sources={sources} />}
 
         {sentAt && (
           <div
